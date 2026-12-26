@@ -55,10 +55,19 @@ This removes only the symlink created by the install script. The repository itse
 
 ## Usage
 
-Ask your agent in plain language, for example:
+Ask your agent in plain language. You can hand over a single task or have the two agents work together through a longer one.
 
-- In Claude Code: "Ask Codex to review my uncommitted changes."
-- In Codex: "Have Claude implement this, then check the result."
+In Claude Code:
+
+- "Write a spec for the CSV export feature. Have Codex review each draft, and revise it until no major issues remain."
+- "Investigate this flaky test and have Codex investigate it independently. Compare your conclusions before fixing anything."
+
+In Codex:
+
+- "Split this feature with Claude: you take the API, Claude takes the UI. Review each other's changes before finishing."
+- "Have Claude implement the plan in `docs/plan.md`. Review the diff, run the tests, and send any problems back to Claude until they are fixed."
+
+These examples work in either direction; just swap the agent names.
 
 Prompts, and any files the other agent reads, are sent to that agent's provider (OpenAI or Anthropic).
 
