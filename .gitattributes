@@ -1,0 +1,6 @@
+# Store text files with LF in the repository, whatever each contributor's Git settings are.
+* text=auto
+
+# Linux needs LF to run these, even when they are checked out on Windows.
+*.sh text eol=lf
+*.py text eol=lf

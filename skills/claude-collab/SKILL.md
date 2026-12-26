@@ -5,11 +5,13 @@ description: Collaborate with Claude Code through the local Claude CLI by delega
 
 # Working with Claude Code
 
-Use `scripts/claude-run.py` relative to this skill. It runs one non-interactive Claude turn, applies task-specific permissions, saves the session UUID and event log, and returns the final answer.
+Use the runner in `scripts/` beside this file. Use `claude-run.py` on Linux or WSL2 and `claude-run.ps1` on native Windows. Both run one non-interactive Claude turn and save its session UUID, events, and final answer.
 
 ## Delegate a task
 
-Run the script through the shell execution tool with a short initial yield (for example, `yield_time_ms: 1000`). Retain the returned command session ID and collect its output with the corresponding wait or write_stdin tool. While Claude works, advance independent work. Observe progress in the printed records directory (`events.jsonl`), and wait for completion before relying on the result.
+Run the script through the shell execution tool with a short initial yield (for example, `yield_time_ms: 1000`). Retain the returned command session ID and collect its output with the corresponding wait or write_stdin tool. While Claude works, advance independent work. Wait for completion before relying on the result.
+
+On Linux or WSL2:
 
 ```bash
 ~/.codex/skills/claude-collab/scripts/claude-run.py -C /path/to/repo --write <<'PROMPT'
@@ -18,6 +20,18 @@ Run the relevant tests, do not commit, and report changed files, test results, a
 PROMPT
 ```
 
+On native Windows, invoke the runner directly from PowerShell:
+
+```powershell
+# If this session's execution policy blocks the local script:
+# Set-ExecutionPolicy -Scope Process Bypass -Force
+@'
+Review the proposed change in docs/plan.md. Report findings with file and line references.
+'@ | & "$HOME\.codex\skills\claude-collab\scripts\claude-run.ps1" -C 'C:\path\to\repo'
+```
+
+On Windows, `--write` allows file edits, but commands that need approval, such as `npm test`, are denied. Prefer `--write` and run the tests yourself. Use `--auto` when Claude must run them. A denied command still gives exit status 0, so check the `permission denials` count in the output. For follow-ups, use the same PowerShell form with `--resume <session-uuid>`. Pass `--model`, `--effort`, or `--playwright` as needed under the same rules as on Linux.
+
 Claude needs access to its authenticated API and writes its conversation state under `~/.claude`. In the managed Codex workspace sandbox, launching Claude with these permissions normally requires `exec_command` with `sandbox_permissions: "require_escalated"`. Request this for the specific wrapper invocation and explain its purpose and selected permission profile. Respect the host's approval decision. The Claude settings configured by the wrapper govern Claude's actions after launch.
 
 ## Choose permissions
@@ -25,14 +39,15 @@ Claude needs access to its authenticated API and writes its conversation state u
 | Task | Options |
 |---|---|
 | Design, investigation, review | none (read-only file tools) |
-| Implementation and test commands | `--write` |
-| Dependencies or HTTP requests | `--write --net example.com` (repeat for each required destination) |
+| Implementation and test commands | Linux or WSL2: `--write`. Native Windows: `--write` for edits only, `--auto` if Claude must also run commands |
+| Restrict shell network access to specific destinations | Linux or WSL2 with `--write --net example.com` (repeat for each required destination) |
 | Browser testing | `--playwright`, plus `--write` if editing or running tests |
 | Classifier-reviewed operations | `--auto` (implies write) |
 
 - Default mode exposes Read, Glob and Grep. For a review, supply the diff, comparison range and relevant context in the prompt or a readable input file. Codex can gather git metadata itself.
-- Write mode uses `acceptEdits` with sandboxed Bash. The Bash sandbox must start successfully, denies writes to Git metadata, blocks unsandboxed retries, and restricts network destinations to the `--net` list (hostnames, optionally ports). The Claude API connection itself is separate from these Bash restrictions.
-- `--auto` selects Claude's auto permission mode with the same Bash sandbox and network allowlist. Its availability depends on the account and policy. `--restricted` limits file-tool paths and ignores user/project/local settings; managed settings still apply.
+- Write mode uses `acceptEdits`. Non-interactive runs deny operations that still require confirmation. `--auto` selects Claude's classifier-based permission mode. Its availability depends on the account and policy.
+- On Linux and WSL2, write and auto modes require the Bash sandbox. It protects Git metadata, blocks unsandboxed retries, and limits shell network destinations to the `--net` list (hostnames, optionally ports). Claude's API connection is separate.
+- On native Windows, approved Bash and PowerShell commands run without Claude's OS sandbox. They can reach files and network destinations available to the process, including paths outside the working directory. For shell isolation or a `--net` allowlist, run the Linux runner in WSL2 with Claude Code and Python 3 installed there.
 - `--playwright` starts a separate headless, isolated local browser via npx, which can fetch the npm package at startup. MCP calls run outside Claude's Bash sandbox and can access websites and write browser artifacts. Use it when the browser work is authorized. Its automatic artifacts are stored under the run's `playwright/` directory.
 - On Linux, Bash's sandboxed localhost may differ from the host browser's localhost. If needed, start the test server yourself under an appropriate authorized execution environment, then pass its URL to Claude.
 - If a permission is insufficient, review the specific failure before resuming with only the additional access needed. Claude's modes cannot override the outer Codex sandbox or managed policy.
@@ -74,4 +89,4 @@ For implementation, inspect the actual diff and run relevant tests. For review, 
 
 Read-only tasks can overlap. For parallel writers, use separate Git worktrees or clearly disjoint file ownership. Avoid editing a file while Claude is changing it.
 
-Tested with Claude Code 2.1.355 and 2.1.357. If the CLI changes, consult `claude --help` and the [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference).
+Tested with Claude Code 2.1.355 and 2.1.357 on Linux, and 2.1.358 with Windows PowerShell 5.1 on Windows 11. If the CLI changes, consult `claude --help` and the [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference).

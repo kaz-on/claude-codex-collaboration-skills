@@ -5,17 +5,31 @@ description: Work with the Codex CLI as a collaborator by delegating design disc
 
 # Working with Codex
 
-Send work to Codex through `scripts/codex-run.sh`, in the same directory as this SKILL.md. It sets permissions, saves the result, and captures the session ID.
+Send work to Codex through the runner in `scripts/`, next to this SKILL.md: `codex-run.sh` on Linux, `codex-run.ps1` on Windows. Both take the same options and print the same output. The runner sets permissions, saves the result, and captures the session ID.
 
 ## Send a task
 
-Run it with Bash and `run_in_background: true`. A notification arrives when it finishes, so do not poll. When notified, read the output file.
+Run it with `run_in_background: true`. A notification arrives when it finishes, so do not poll. When notified, read the output file.
+
+On Linux, use the Bash tool:
 
 ```bash
 ~/.claude/skills/codex-collab/scripts/codex-run.sh -C <repo> --write <<'PROMPT'
 <prompt>
 PROMPT
 ```
+
+On Windows, use the PowerShell tool. Keep the closing `'@` at the start of its line:
+
+```powershell
+@'
+<prompt>
+'@ | & "$HOME\.claude\skills\codex-collab\scripts\codex-run.ps1" -C '<repo>' --write
+```
+
+If the execution policy blocks the script, tell the user. With their approval, put `Set-ExecutionPolicy -Scope Process Bypass -Force` on the first line of the same call; it affects only that process.
+
+The examples below use the Linux form. On Windows, pass the same options to `codex-run.ps1`. If the PowerShell tool is unavailable there, run `codex-run.sh` with the Bash tool (Git Bash).
 
 The output contains the exit code, session ID, records directory, and Codex's final answer. To see what happened during the run, read `events.jsonl` and `stderr.log` in the records directory.
 
@@ -39,6 +53,12 @@ Start with the least the task needs.
 - `--isolated` keeps no login state between runs. If a check needs a signed-in page, say in the prompt how to sign in with a test account.
 - Do not use `danger-full-access` or `--dangerously-bypass-approvals-and-sandbox` unless the user explicitly asks for it.
 
+## Windows sandbox
+
+- The runner follows the Windows sandbox set in `~/.codex/config.toml`. If none is set, it asks Codex to use MXC, with `elevated` as the fallback. The fallback may need a one-time administrator setup.
+- Git Bash and other MSYS tools (`bash.exe`, `ls.exe`) do not start under MXC; they exit with `0xC0000142` (-1073741502). `git.exe` works. If the task depends on them, such as running `.sh` tests, run those commands yourself, or tell the user that `elevated` supports them. It takes effect only with `prefer_mxc` off.
+- Do not change the user's `config.toml` without being asked.
+
 ## Model and reasoning effort
 
 Pass `--model` or `--effort` only when the user specifies one. Otherwise leave both out; do not pick values based on the task. The two are independent, so pass only what was specified.
@@ -51,13 +71,7 @@ PROMPT
 
 - With neither option, a new session uses `model` and `model_reasoning_effort` from `~/.codex/config.toml`.
 - A resumed session keeps the model and effort it was using, not those in `config.toml`. Pass the options on resume only when the user asks to change them.
-- If the user gives a partial or informal name, look up the exact model name and its supported efforts:
-
-  ```bash
-  python3 -c 'import json,os
-  for m in json.load(open(os.path.expanduser("~/.codex/models_cache.json")))["models"]:
-      if m.get("visibility") == "list": print(m["slug"], [e["effort"] for e in m["supported_reasoning_levels"]])'
-  ```
+- If the user gives a partial or informal name, look up the exact model name and its supported efforts by searching `~/.codex/models_cache.json` for `"(slug|effort|visibility)":`. Each model lists its `slug`, then its efforts, then its `visibility`. Use only models whose `visibility` is `list`. The file is large, so do not read all of it.
 
   If more than one model fits, ask the user.
 - If Codex rejects the value, report the error to the user. Do not switch to another model or effort on your own.
@@ -100,4 +114,4 @@ Pass the permissions every time; the script turns off any that are not given. Al
 
 ## Tested environment
 
-codex-cli 0.179.0 (2026-12-23). If an option stops working, check `codex exec --help` for changes. `-c` is marked deprecated, but it is used here because `exec resume` has no `-s`.
+codex-cli 0.179.0 on Linux (2026-12-23) and 0.180.0 on Windows 11 (2026-12-26). If an option stops working, check `codex exec --help` for changes. `-c` is marked deprecated, but it is used here because `exec resume` has no `-s`.
