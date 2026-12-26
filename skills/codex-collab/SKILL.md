@@ -34,7 +34,9 @@ Start with the least the task needs.
 
 - If a run stops for lack of permission, add only the missing one and `--resume`.
 - `--auto` has a separate AI review each action outside the sandbox and run it if approved. Writes outside the working directory and commits can get through. When using it, write "do not commit" and "do not change anything outside the working directory" in the prompt, then check `git log` and `git status` afterwards.
-- Playwright MCP runs outside the sandbox. Even in a read-only run it can reach external sites and write files, and it may leave `.playwright-mcp/` in the working directory.
+- `--playwright` starts a headless, isolated browser defined by the script, so the options in `~/.codex/config.toml` do not matter. Without it, Playwright MCP is turned off for that run. Pass it again on resume.
+- Playwright MCP runs outside the sandbox. Even in a read-only run it can reach external sites and write files. Screenshots and snapshots go to `playwright/` in the records directory by default.
+- `--isolated` keeps no login state between runs. If a check needs a signed-in page, say in the prompt how to sign in with a test account.
 - Do not use `danger-full-access` or `--dangerously-bypass-approvals-and-sandbox` unless the user explicitly asks for it.
 
 ## Model and reasoning effort

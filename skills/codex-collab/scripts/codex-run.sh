@@ -10,7 +10,8 @@ usage: codex-run.sh [options] < prompt
   -C DIR            working directory (default: current)
   --write           allow writes in the working directory (default: read-only)
   --net             allow network and localhost (requires --write or --auto)
-  --playwright      pre-approve Playwright MCP (runs outside the sandbox)
+  --playwright      enable headless, isolated Playwright MCP (runs outside
+                    the sandbox; off without this option)
   --auto            let an AI reviewer approve actions outside the sandbox
                     (equivalent to --approve-for-me)
   --resume ID       continue an existing session
@@ -59,7 +60,19 @@ opts=(--json -o "$out/result.md" --skip-git-repo-check
         || opts+=(-c sandbox_workspace_write.network_access=false)
 ((auto)) && opts+=(-c 'approval_policy="on-request"' -c 'approvals_reviewer="auto_review"') \
          || opts+=(-c 'approval_policy="never"')
-((pw)) && opts+=(-c 'mcp_servers.playwright.default_tools_approval_mode="approve"')
+# Define Playwright here instead of relying on config.toml. -c merges with an existing
+# definition, so "enabled" is always set, and the full definition is always passed
+# because enabled=false alone is an error when config.toml has no such server.
+pw_enabled=false
+((pw)) && { pw_enabled=true; mkdir -p "$out/playwright" || exit 2; }
+pw_out=${out//\\/\\\\}; pw_out=${pw_out//\"/\\\"}/playwright
+opts+=(
+  -c "mcp_servers.playwright.enabled=$pw_enabled"
+  -c 'mcp_servers.playwright.command="npx"'
+  -c "mcp_servers.playwright.args=[\"-y\",\"@playwright/mcp@latest\",\"--headless\",\"--isolated\",\"--output-dir\",\"$pw_out\",\"--file-paths\",\"absolute\"]"
+  -c 'mcp_servers.playwright.default_tools_approval_mode="approve"'
+  -c 'mcp_servers.playwright.disabled_tools=["browser_run_code_unsafe"]'
+)
 [[ -n $model ]] && opts+=(-m "$model")
 [[ -n $effort ]] && opts+=(-c "model_reasoning_effort=\"$effort\"")
 

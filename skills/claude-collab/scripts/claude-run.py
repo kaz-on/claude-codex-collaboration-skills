@@ -18,7 +18,7 @@ def parse_args():
     parser.add_argument("--write", action="store_true", help="allow workspace edits and sandboxed Bash")
     parser.add_argument("--net", action="append", default=[], metavar="DOMAIN",
                         help="allow a Bash network destination; repeatable")
-    parser.add_argument("--playwright", action="store_true", help="enable cached, isolated Playwright MCP")
+    parser.add_argument("--playwright", action="store_true", help="enable headless, isolated Playwright MCP")
     parser.add_argument("--auto", action="store_true", help="Claude auto permission mode; implies --write")
     parser.add_argument("--resume", metavar="UUID", help="continue a saved session")
     parser.add_argument("--model", help="Claude model name or alias")
@@ -84,7 +84,7 @@ def build_command(args, out):
         browser_out.mkdir()
         save_json(out / "mcp.json", {"mcpServers": {"playwright": {
             "command": "npx",
-            "args": ["--offline", "--yes", "@playwright/mcp@latest", "--headless",
+            "args": ["--yes", "@playwright/mcp@latest", "--headless",
                      "--isolated", "--output-dir", str(browser_out), "--file-paths", "absolute"],
         }}})
         tools.append("ToolSearch")
