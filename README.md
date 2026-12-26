@@ -7,25 +7,25 @@ There is one skill for each direction:
 | Direction | Skill | Install script | Installed to |
 |---|---|---|---|
 | Claude → Codex | `codex-collab` | `claude-to-codex.sh` (Windows: `claude-to-codex.ps1`) | `~/.claude/skills/` |
-| Codex → Claude | `claude-collab` | `codex-to-claude.sh` | `~/.codex/skills/` |
+| Codex → Claude | `claude-collab` | `codex-to-claude.sh` (Windows: `codex-to-claude.ps1`) | `~/.codex/skills/` |
 
 **You normally need only one of them.** Choose the one for the agent you work in: if you mainly use Claude Code and want it to call Codex, install Claude → Codex, and vice versa.
 
-Both skills run the other agent's CLI non-interactively and return its final answer. Runs are read-only by default, with write and network access enabled per task. Sessions can be resumed for follow-ups.
+Both skills run the other agent's CLI non-interactively and return its final answer. Runs start with read-only tools unless the task opts in to writes. Network controls depend on the platform. Sessions can be resumed for follow-ups.
 
 ## Requirements
 
 - A supported platform:
   - Claude → Codex: Linux or Windows 11
-  - Codex → Claude: Linux
+  - Codex → Claude: Linux, WSL2, or native Windows with Windows PowerShell 5.1 or later
 - The CLI of the agent being called, installed and signed in:
   - Claude → Codex: Codex CLI
-  - Codex → Claude: Claude Code CLI (the skill also needs Python 3)
+  - Codex → Claude: Claude Code CLI (Python 3 on Linux or WSL2; `claude.exe` on PATH on native Windows)
 - For browser checks: Node.js (`npx`) and a browser that Playwright MCP can use
 
 You do not need the CLI of the calling agent. Use whichever interface you normally work in, such as an IDE extension.
 
-Both skills rely on the called agent's sandbox, so problems with the sandbox setup on your system can affect them.
+Sandboxed runs depend on the called agent's sandbox setup.
 
 ## Installation
 
@@ -39,10 +39,14 @@ Clone this repository to a permanent location, then run the script for the direc
 ./codex-to-claude.sh install
 ```
 
-On Windows (Claude → Codex only), run this in PowerShell:
+On Windows, run the command for your direction in PowerShell:
 
 ```powershell
+# Claude → Codex
 powershell -ExecutionPolicy Bypass -File .\claude-to-codex.ps1 install
+
+# Codex → Claude
+powershell -ExecutionPolicy Bypass -File .\codex-to-claude.ps1 install
 ```
 
 The script creates a symlink (on Windows, a junction, which needs no administrator rights) to the skill in this repository, so changes from `git pull` take effect without reinstalling. It does not overwrite an existing file, directory, or link that points elsewhere.
@@ -62,7 +66,11 @@ If you want to move or delete the repository, uninstall first. Otherwise the lin
 On Windows:
 
 ```powershell
+# Claude → Codex
 powershell -ExecutionPolicy Bypass -File .\claude-to-codex.ps1 uninstall
+
+# Codex → Claude
+powershell -ExecutionPolicy Bypass -File .\codex-to-claude.ps1 uninstall
 ```
 
 This removes only the link created by the install script. The repository itself is left in place.
@@ -100,6 +108,10 @@ On Windows, `codex-collab` follows the sandbox set in `~/.codex/config.toml`. If
   [windows]
   sandbox = "elevated"
   ```
+
+Run `claude-collab` directly in PowerShell on native Windows. It defaults to read-only file tools. Pass `--write` to enable edits and shell tools under Claude Code's `acceptEdits` mode, or `--auto` to use its classifier where available. File-only tasks need no Git Bash, Python, or Node.js.
+
+On native Windows, approved shell commands run without Claude Code's OS sandbox and can access files and network destinations available to the process, including paths outside the working directory. Use the Linux runner in WSL2 when you need shell isolation or a `--net` domain allowlist. Install Claude Code and Python 3 inside WSL2, then run the Bash installer there if you also use Codex inside WSL2. [Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing)
 
 ## Playwright MCP
 
