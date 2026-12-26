@@ -6,7 +6,7 @@ There is one skill for each direction:
 
 | Direction | Skill | Install script | Installed to |
 |---|---|---|---|
-| Claude → Codex | `codex-collab` | `claude-to-codex.sh` | `~/.claude/skills/` |
+| Claude → Codex | `codex-collab` | `claude-to-codex.sh` (Windows: `claude-to-codex.ps1`) | `~/.claude/skills/` |
 | Codex → Claude | `claude-collab` | `codex-to-claude.sh` | `~/.codex/skills/` |
 
 **You normally need only one of them.** Choose the one for the agent you work in: if you mainly use Claude Code and want it to call Codex, install Claude → Codex, and vice versa.
@@ -15,7 +15,9 @@ Both skills run the other agent's CLI non-interactively and return its final ans
 
 ## Requirements
 
-- Linux (other platforms are not supported)
+- A supported platform:
+  - Claude → Codex: Linux or Windows 11
+  - Codex → Claude: Linux
 - The CLI of the agent being called, installed and signed in:
   - Claude → Codex: Codex CLI
   - Codex → Claude: Claude Code CLI (the skill also needs Python 3)
@@ -37,9 +39,15 @@ Clone this repository to a permanent location, then run the script for the direc
 ./codex-to-claude.sh install
 ```
 
-The script creates a symlink to the skill in this repository, so changes from `git pull` take effect without reinstalling. It does not overwrite an existing file, directory, or symlink that points elsewhere.
+On Windows (Claude → Codex only), run this in PowerShell:
 
-If you want to move or delete the repository, uninstall first. Otherwise the symlink will be left broken.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\claude-to-codex.ps1 install
+```
+
+The script creates a symlink (on Windows, a junction, which needs no administrator rights) to the skill in this repository, so changes from `git pull` take effect without reinstalling. It does not overwrite an existing file, directory, or link that points elsewhere.
+
+If you want to move or delete the repository, uninstall first. Otherwise the link will be left broken.
 
 ## Uninstallation
 
@@ -51,7 +59,13 @@ If you want to move or delete the repository, uninstall first. Otherwise the sym
 ./codex-to-claude.sh uninstall
 ```
 
-This removes only the symlink created by the install script. The repository itself is left in place.
+On Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\claude-to-codex.ps1 uninstall
+```
+
+This removes only the link created by the install script. The repository itself is left in place.
 
 ## Usage
 
@@ -70,6 +84,22 @@ In Codex:
 These examples work in either direction; just swap the agent names.
 
 Prompts, and any files the other agent reads, are sent to that agent's provider (OpenAI or Anthropic).
+
+## Windows sandbox
+
+On Windows, `codex-collab` follows the sandbox set in `~/.codex/config.toml`. If none is set, it asks Codex to use [MXC](https://learn.chatgpt.com/docs/windows/windows-sandbox.md), with the `elevated` sandbox as the fallback.
+
+- MXC needs Windows 11 24H2 (build 26100.9278 or later) or 25H2 (build 26200.9278 or later).
+- The `elevated` sandbox may need a one-time setup with administrator rights.
+- Git Bash and other MSYS tools do not start under MXC. If Codex needs them, for example to run `.sh` tests, use `elevated`:
+
+  ```toml
+  [features]
+  prefer_mxc = false
+
+  [windows]
+  sandbox = "elevated"
+  ```
 
 ## Playwright MCP
 

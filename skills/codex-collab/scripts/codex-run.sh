@@ -2,6 +2,7 @@
 # Send one task to the Codex CLI, then print the result and session ID.
 # Every permission is set explicitly on each run, because resume restores only some
 # of the previous run's permissions.
+# codex-run.ps1 is the Windows counterpart. Keep the options and the output format the same.
 set -uo pipefail
 
 usage() {
@@ -52,6 +53,8 @@ done
 if [[ -n $out ]]; then mkdir -p "$out" || exit 2; out=$(cd "$out" && pwd)
 else out=$(mktemp -d "${TMPDIR:-/tmp}/codex-run.XXXXXX") || exit 2; fi
 cd "$dir" || die "cannot enter directory: $dir"
+# Under Git Bash, paths embedded in -c values are not converted automatically.
+windows=0; command -v cygpath >/dev/null && { windows=1; out=$(cygpath -m "$out"); }
 
 sandbox=read-only; ((write || auto)) && sandbox=workspace-write
 opts=(--json -o "$out/result.md" --skip-git-repo-check
@@ -60,6 +63,17 @@ opts=(--json -o "$out/result.md" --skip-git-repo-check
         || opts+=(-c sandbox_workspace_write.network_access=false)
 ((auto)) && opts+=(-c 'approval_policy="on-request"' -c 'approvals_reviewer="auto_review"') \
          || opts+=(-c 'approval_policy="never"')
+# With no Windows sandbox configured, Codex silently turns workspace-write into read-only.
+# Prefer MXC with elevated as the fallback, but leave the user's own choice alone.
+if ((windows)); then
+  config=${CODEX_HOME:-$HOME/.codex}/config.toml
+  if ! awk '/^[ \t]*\[/ { s = ($0 ~ /^[ \t]*\[[ \t]*windows[ \t]*\]/) }
+            (s && /^[ \t]*sandbox[ \t]*=/) || /^[ \t]*windows[ \t]*(\.[ \t]*sandbox[ \t]*=|=[ \t]*\{.*sandbox[ \t]*=)/ { found = 1 }
+            END { exit !found }' "$config" 2>/dev/null; then
+    opts+=(-c 'windows.sandbox="elevated"')
+    grep -qE '^[^#]*prefer_mxc[[:space:]]*=' "$config" 2>/dev/null || opts+=(-c features.prefer_mxc=true)
+  fi
+fi
 # Define Playwright here instead of relying on config.toml. -c merges with an existing
 # definition, so "enabled" is always set, and the full definition is always passed
 # because enabled=false alone is an error when config.toml has no such server.
