@@ -1,0 +1,77 @@
+---
+name: claude-collab
+description: Collaborate with Claude Code through the local Claude CLI by delegating design, implementation, review, investigation, or browser testing and collecting its results. Use when the user asks to consult Claude, have Claude do part of a task, or continue an earlier Claude collaboration.
+---
+
+# Working with Claude Code
+
+Use `scripts/claude-run.py` relative to this skill. It runs one non-interactive Claude turn, applies task-specific permissions, saves the session UUID and event log, and returns the final answer.
+
+## Delegate a task
+
+Run the script through the shell execution tool with a short initial yield (for example, `yield_time_ms: 1000`). Retain the returned command session ID and collect its output with the corresponding wait or write_stdin tool. While Claude works, advance independent work. Observe progress in the printed records directory (`events.jsonl`), and wait for completion before relying on the result.
+
+```bash
+~/.codex/skills/claude-collab/scripts/claude-run.py -C /path/to/repo --write <<'PROMPT'
+Implement the following change: ...
+Run the relevant tests, do not commit, and report changed files, test results, and open issues.
+PROMPT
+```
+
+Claude needs access to its authenticated API and writes its conversation state under `~/.claude`. In the managed Codex workspace sandbox, launching Claude with these permissions normally requires `exec_command` with `sandbox_permissions: "require_escalated"`. Request this for the specific wrapper invocation and explain its purpose and selected permission profile. Respect the host's approval decision. The Claude settings configured by the wrapper govern Claude's actions after launch.
+
+## Choose permissions
+
+| Task | Options |
+|---|---|
+| Design, investigation, review | none (read-only file tools) |
+| Implementation and test commands | `--write` |
+| Dependencies or HTTP requests | `--write --net example.com` (repeat for each required destination) |
+| Browser testing | `--playwright`, plus `--write` if editing or running tests |
+| Classifier-reviewed operations | `--auto` (implies write) |
+
+- Default mode exposes Read, Glob and Grep. For a review, supply the diff, comparison range and relevant context in the prompt or a readable input file. Codex can gather git metadata itself.
+- Write mode uses `acceptEdits` with sandboxed Bash. The Bash sandbox must start successfully, denies writes to Git metadata, blocks unsandboxed retries, and restricts network destinations to the `--net` list (hostnames, optionally ports). The Claude API connection itself is separate from these Bash restrictions.
+- `--auto` selects Claude's auto permission mode with the same Bash sandbox and network allowlist. Its availability depends on the account and policy. `--restricted` limits file-tool paths and ignores user/project/local settings; managed settings still apply.
+- `--playwright` starts a separate headless, isolated local browser using the cached npm package. MCP calls run outside Claude's Bash sandbox and can access websites and write browser artifacts. Use it when the browser work is authorized. Its automatic artifacts are stored under the run's `playwright/` directory.
+- On Linux, Bash's sandboxed localhost may differ from the host browser's localhost. If needed, start the test server yourself under an appropriate authorized execution environment, then pass its URL to Claude.
+- If a permission is insufficient, review the specific failure before resuming with only the additional access needed. Claude's modes cannot override the outer Codex sandbox or managed policy.
+
+## Model and reasoning effort
+
+Pass `--model` and `--effort` only as requested by the user. The options are independent. Leave unspecified values to Claude Code; do not select a model or effort based on the task.
+
+```bash
+~/.codex/skills/claude-collab/scripts/claude-run.py -C /path/to/repo --model <model> --effort <effort> <<'PROMPT'
+<prompt>
+PROMPT
+```
+
+- A new session without either option uses Claude Code's active defaults. The wrapper uses `--restricted`, so user, project, and local settings files (including `~/.claude/settings.json`) are ignored. Managed settings, environment overrides, and the model's own defaults still apply.
+- A resumed conversation normally keeps its saved model. Pass `--model` on resume if the user requests a change. Claude Code can recalculate effort at launch; repeat the last user-specified `--effort` on resume to preserve that choice, unless the user asks to change it. If no effort was specified, leave it out.
+- If the user provides a partial or informal name, consult `claude --help` and the [model configuration reference](https://code.claude.com/docs/en/model-config) for aliases, exact model IDs, and supported effort levels. Ask the user if multiple choices fit.
+- If Claude rejects a requested value or reports a fallback or unsupported effort, report that to the user. Do not choose a replacement on your own.
+
+## Write the prompt
+
+Claude cannot see this conversation. Provide the goal, project path, relevant files, decisions already made, completion criteria, commands to test, and the expected report. In implementation tasks ask Claude to avoid commits and unrelated changes. For independent work, give explicit file ownership and ask Claude to handle the work itself without delegation back to Codex. Keep secrets out of the prompt and shared inputs, which are sent to the Claude API.
+
+## Continue a session
+
+```bash
+~/.codex/skills/claude-collab/scripts/claude-run.py -C /path/to/repo --write --resume <session-uuid> <<'PROMPT'
+<follow-up>
+PROMPT
+```
+
+Specify the working directory and permission options on every turn. Resume by full UUID to avoid selecting another conversation.
+
+## Collect and verify
+
+The script prints the process exit status, session UUID, record directory, permission denials, and final answer. Records include the original prompt, settings, `events.jsonl`, `stderr.log`, and `result.md` / `result.json` when available. Use the raw events to diagnose failed or partial work; a successful exit alone does not guarantee that the requested task was completed.
+
+For implementation, inspect the actual diff and run relevant tests. For review, verify findings against the code before applying them. Ask for corrections using the saved session UUID. Report what Claude completed, what Codex verified, and any unresolved disagreement.
+
+Read-only tasks can overlap. For parallel writers, use separate Git worktrees or clearly disjoint file ownership. Avoid editing a file while Claude is changing it.
+
+Tested with Claude Code 2.1.355 and 2.1.357. If the CLI changes, consult `claude --help` and the [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference).

@@ -1,0 +1,101 @@
+---
+name: codex-collab
+description: Work with the Codex CLI as a collaborator by delegating design discussion, implementation, code review, investigation, or browser checks, running it in the background and collecting the result. Use when the user asks, in any language, to have Codex do, review, or implement something, to consult Codex, or to get a second opinion, and when continuing an earlier Codex session. Do not use when the user names a /codex:* plugin command.
+---
+
+# Working with Codex
+
+Send work to Codex through `scripts/codex-run.sh`, in the same directory as this SKILL.md. It sets permissions, saves the result, and captures the session ID.
+
+## Send a task
+
+Run it with Bash and `run_in_background: true`. A notification arrives when it finishes, so do not poll. When notified, read the output file.
+
+```bash
+~/.claude/skills/codex-collab/scripts/codex-run.sh -C <repo> --write <<'PROMPT'
+<prompt>
+PROMPT
+```
+
+The output contains the exit code, session ID, records directory, and Codex's final answer. To see what happened during the run, read `events.jsonl` and `stderr.log` in the records directory.
+
+## Choose permissions
+
+Start with the least the task needs.
+
+| Task | Options |
+|---|---|
+| Design discussion, investigation, review with a specific focus | none (read-only) |
+| Standard review of a diff | `--review uncommitted` / `base:main` / `commit:SHA` |
+| Implementation | `--write` |
+| Adding dependencies, tests that use localhost | `--write --net` |
+| Browser checks | the above + `--playwright` |
+| Work whose permission needs cannot be predicted | `--auto` |
+
+- If a run stops for lack of permission, add only the missing one and `--resume`.
+- `--auto` has a separate AI review each action outside the sandbox and run it if approved. Writes outside the working directory and commits can get through. When using it, write "do not commit" and "do not change anything outside the working directory" in the prompt, then check `git log` and `git status` afterwards.
+- Playwright MCP runs outside the sandbox. Even in a read-only run it can reach external sites and write files, and it may leave `.playwright-mcp/` in the working directory.
+- Do not use `danger-full-access` or `--dangerously-bypass-approvals-and-sandbox` unless the user explicitly asks for it.
+
+## Model and reasoning effort
+
+Pass `--model` or `--effort` only when the user specifies one. Otherwise leave both out; do not pick values based on the task. The two are independent, so pass only what was specified.
+
+```bash
+~/.claude/skills/codex-collab/scripts/codex-run.sh -C <repo> --model <model> --effort <effort> <<'PROMPT'
+<prompt>
+PROMPT
+```
+
+- With neither option, a new session uses `model` and `model_reasoning_effort` from `~/.codex/config.toml`.
+- A resumed session keeps the model and effort it was using, not those in `config.toml`. Pass the options on resume only when the user asks to change them.
+- If the user gives a partial or informal name, look up the exact model name and its supported efforts:
+
+  ```bash
+  python3 -c 'import json,os
+  for m in json.load(open(os.path.expanduser("~/.codex/models_cache.json")))["models"]:
+      if m.get("visibility") == "list": print(m["slug"], [e["effort"] for e in m["supported_reasoning_levels"]])'
+  ```
+
+  If more than one model fits, ask the user.
+- If Codex rejects the value, report the error to the user. Do not switch to another model or effort on your own.
+
+## Write the prompt
+
+Codex cannot see this conversation. Include:
+
+- The goal, the background, and paths to the relevant files
+- Decisions already made, and what must not be changed
+- Completion criteria, and the test commands to run
+- What to report back: changes made, test results, open issues
+- For implementation, "do not commit"
+
+Leave out secrets. The prompt is sent to OpenAI.
+
+## Continue a session
+
+```bash
+~/.claude/skills/codex-collab/scripts/codex-run.sh -C <repo> --write --resume <session-id> <<'PROMPT'
+<follow-up>
+PROMPT
+```
+
+Pass the permissions every time; the script turns off any that are not given. Always resume by ID so that the wrong session is not picked up.
+
+## After the result arrives
+
+1. For implementation, read the actual changes with `git diff` and `git status`, and run the tests yourself. Codex's report alone does not make the work done.
+2. For review findings, read the code and judge whether each one is correct before acting on it.
+3. If something needs fixing, give specific feedback in the same session with `--resume`.
+4. Tell the user separately what Codex did, what you verified yourself, and where you and Codex disagree.
+5. Make commits yourself, and only when the user asks. Do not give Codex write access to `.git`: it could rewrite hooks, which would then run outside the sandbox.
+
+## Working in parallel
+
+- Read-only tasks can run at the same time.
+- Do not run two writing tasks in the same directory at once. To run them in parallel, give each its own directory with `git worktree`.
+- While Codex is writing, do not edit the same files yourself.
+
+## Tested environment
+
+codex-cli 0.179.0 (2026-12-23). If an option stops working, check `codex exec --help` for changes. `-c` is marked deprecated, but it is used here because `exec resume` has no `-s`.
