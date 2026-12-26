@@ -27,6 +27,8 @@ On Windows, use the PowerShell tool. Keep the closing `'@` at the start of its l
 '@ | & "$HOME\.claude\skills\codex-collab\scripts\codex-run.ps1" -C '<repo>' --write
 ```
 
+If the execution policy blocks the script, tell the user. With their approval, put `Set-ExecutionPolicy -Scope Process Bypass -Force` on the first line of the same call; it affects only that process.
+
 The examples below use the Linux form. On Windows, pass the same options to `codex-run.ps1`. If the PowerShell tool is unavailable there, run `codex-run.sh` with the Bash tool (Git Bash).
 
 The output contains the exit code, session ID, records directory, and Codex's final answer. To see what happened during the run, read `events.jsonl` and `stderr.log` in the records directory.

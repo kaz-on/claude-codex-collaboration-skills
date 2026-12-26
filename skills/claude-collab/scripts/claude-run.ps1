@@ -6,8 +6,10 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $usage = @'
 usage: <prompt> | claude-run.ps1 [options]
   -C DIR        working directory (default: current)
-  --write       enable file edits and shell tools (default: read-only)
-  --auto        use Claude auto permission mode (implies --write)
+  --write       enable file edits; commands that need approval, such as
+                tests, are denied (default: read-only)
+  --auto        use Claude auto permission mode, which can also run commands
+                such as tests (implies --write)
   --playwright  enable headless, isolated Playwright MCP (requires npx)
   --resume UUID continue a saved Claude session
   --model MODEL Claude model name or alias

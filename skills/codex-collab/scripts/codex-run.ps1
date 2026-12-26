@@ -15,7 +15,7 @@ usage: <prompt> | codex-run.ps1 [options]
   --review TARGET   built-in review: uncommitted | base:BRANCH | commit:SHA (no prompt)
   --model M         model (default: not passed; see below)
   --effort E        model_reasoning_effort (default: not passed; see below)
-  --out DIR         where to keep run records (default: new temporary directory)
+  --out DIR         empty records directory (default: new temporary directory)
 
 Without --model/--effort, a new session uses config.toml and a resumed session
 keeps the values it was using.
@@ -81,6 +81,9 @@ else { $out = Join-Path ([IO.Path]::GetTempPath()) ('codex-run.' + [IO.Path]::Ge
 # Start-Process treats [ ] in redirect paths as wildcards.
 if ($out -match '[\[\]]') { Write-RunError "--out cannot contain [ or ]: $out"; exit 2 }
 [void][IO.Directory]::CreateDirectory($out)
+if (Get-ChildItem -LiteralPath $out -Force | Select-Object -First 1) {
+  Write-RunError "records directory must be empty: $out"; exit 2
+}
 $resultFile = Join-Path $out 'result.md'
 $eventsFile = Join-Path $out 'events.jsonl'
 $stderrFile = Join-Path $out 'stderr.log'
@@ -136,7 +139,6 @@ if ($review) { $cmd = @('exec', 'review') + $opts + $target }
 elseif ($opt.resume) { $cmd = @('exec', 'resume') + $opts + @($opt.resume, '-') }
 else { $cmd = @('exec') + $opts + @('-') }
 
-if (Test-Path -LiteralPath $resultFile) { Remove-Item -LiteralPath $resultFile }
 # Files are redirected as raw bytes, so the console code page does not affect them.
 $start = @{
   FilePath = $codex.Source; NoNewWindow = $true; PassThru = $true

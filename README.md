@@ -109,7 +109,7 @@ On Windows, `codex-collab` follows the sandbox set in `~/.codex/config.toml`. If
   sandbox = "elevated"
   ```
 
-Run `claude-collab` directly in PowerShell on native Windows. It defaults to read-only file tools. Pass `--write` to enable edits and shell tools under Claude Code's `acceptEdits` mode, or `--auto` to use its classifier where available. File-only tasks need no Git Bash, Python, or Node.js.
+Run `claude-collab` directly in PowerShell on native Windows. It defaults to read-only file tools. Pass `--write` to enable edits under Claude Code's `acceptEdits` mode; commands that need approval, such as tests, are denied. Pass `--auto` to have its classifier approve commands as well, where available. File-only tasks need no Git Bash, Python, or Node.js.
 
 On native Windows, approved shell commands run without Claude Code's OS sandbox and can access files and network destinations available to the process, including paths outside the working directory. Use the Linux runner in WSL2 when you need shell isolation or a `--net` domain allowlist. Install Claude Code and Python 3 inside WSL2, then run the Bash installer there if you also use Codex inside WSL2. [Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing)
 

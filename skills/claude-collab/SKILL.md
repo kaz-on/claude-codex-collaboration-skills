@@ -30,7 +30,7 @@ Review the proposed change in docs/plan.md. Report findings with file and line r
 '@ | & "$HOME\.codex\skills\claude-collab\scripts\claude-run.ps1" -C 'C:\path\to\repo'
 ```
 
-On Windows, pass `--write` or `--auto` when the task requires editing or shell tools. For follow-ups, use the same PowerShell form with `--resume <session-uuid>`. Pass `--model`, `--effort`, or `--playwright` as needed under the same rules as on Linux.
+On Windows, `--write` allows file edits, but commands that need approval, such as `npm test`, are denied. Prefer `--write` and run the tests yourself. Use `--auto` when Claude must run them. A denied command still gives exit status 0, so check the `permission denials` count in the output. For follow-ups, use the same PowerShell form with `--resume <session-uuid>`. Pass `--model`, `--effort`, or `--playwright` as needed under the same rules as on Linux.
 
 Claude needs access to its authenticated API and writes its conversation state under `~/.claude`. In the managed Codex workspace sandbox, launching Claude with these permissions normally requires `exec_command` with `sandbox_permissions: "require_escalated"`. Request this for the specific wrapper invocation and explain its purpose and selected permission profile. Respect the host's approval decision. The Claude settings configured by the wrapper govern Claude's actions after launch.
 
@@ -39,7 +39,7 @@ Claude needs access to its authenticated API and writes its conversation state u
 | Task | Options |
 |---|---|
 | Design, investigation, review | none (read-only file tools) |
-| Implementation and test commands | `--write` |
+| Implementation and test commands | Linux or WSL2: `--write`. Native Windows: `--write` for edits only, `--auto` if Claude must also run commands |
 | Restrict shell network access to specific destinations | Linux or WSL2 with `--write --net example.com` (repeat for each required destination) |
 | Browser testing | `--playwright`, plus `--write` if editing or running tests |
 | Classifier-reviewed operations | `--auto` (implies write) |
