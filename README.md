@@ -6,8 +6,10 @@ There is one skill for each direction:
 
 | Direction | Skill | Install script | Installed to |
 |---|---|---|---|
-| Claude → Codex | `codex-collab` | `claude-to-codex.sh` (Windows: `claude-to-codex.ps1`) | `~/.claude/skills/` |
-| Codex → Claude | `claude-collab` | `codex-to-claude.sh` (Windows: `codex-to-claude.ps1`) | `~/.codex/skills/` |
+| Claude → Codex | `codex-collab` | `claude-to-codex` | `~/.claude/skills/` |
+| Codex → Claude | `claude-collab` | `codex-to-claude` | `~/.codex/skills/` |
+
+Install scripts end in `.sh` on Linux and `.ps1` on Windows.
 
 **You normally need only one of them.** Choose the one for the agent you work in: if you mainly use Claude Code and want it to call Codex, install Claude → Codex, and vice versa.
 
