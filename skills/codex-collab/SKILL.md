@@ -112,4 +112,4 @@ Pass the permissions every time; the script turns off any that are not given. Al
 
 ## Tested environment
 
-codex-cli 0.179.0 on Linux (2026-12-23) and 0.180.0 on Windows 11 (2026-12-26). If an option stops working, check `codex exec --help` for changes. `-c` is marked deprecated, but it is used here because `exec resume` has no `-s`.
+codex-cli 0.180.0 on Linux and Windows 11. If an option stops working, check `codex exec --help` for changes. `-c` is marked deprecated, but it is used here because `exec resume` has no `-s`.

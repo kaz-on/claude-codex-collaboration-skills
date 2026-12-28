@@ -89,4 +89,4 @@ For implementation, inspect the actual diff and run relevant tests. For review, 
 
 Read-only tasks can overlap. For parallel writers, use separate Git worktrees or clearly disjoint file ownership. Avoid editing a file while Claude is changing it.
 
-Tested with Claude Code 2.1.355 and 2.1.357 on Linux, and 2.1.358 with Windows PowerShell 5.1 on Windows 11. If the CLI changes, consult `claude --help` and the [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference).
+Tested with Claude Code 2.1.358 on Linux and on Windows 11 with Windows PowerShell 5.1. If the CLI changes, consult `claude --help` and the [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference).
